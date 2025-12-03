@@ -1,0 +1,13 @@
+{
+  "name": "nodevault",
+  "version": "1.0.0",
+  "description": "A CLI-based vault system for managing records",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js"
+  },
+  "dependencies": {
+    "mongoose": "^8.0.0",
+    "dotenv": "^16.3.1"
+  }
+}

@@ -14,7 +14,11 @@ function menu() {
 2. List Records
 3. Update Record
 4. Delete Record
-5. Exit
+5. Search Record
+6. Sort Records
+7. Export Data
+8. View Statistics
+0. Exit
 =====================
   `);
 
@@ -56,8 +60,53 @@ function menu() {
           menu();
         });
         break;
-
-      case '5':
+        
+     case '5'://Search Records
+        rl.question('Enter search keyword: ', keyword => {
+          const results = db.searchRecords(keyword);
+          if (results.length === 0) {
+            console.log('No records found.');
+          } else {
+            console.log(`\nFound ${results.length} matching record(s):`);
+            results.forEach((r, i) => {
+              console.log(`${i + 1}. ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`);
+            });
+          }
+          menu();
+        });
+        break;
+     case '6': //Sort Record
+      console.log('\nSort by:');
+      console.log('1. Name (Ascending)');
+      console.log('2. Name (Descending)');
+      console.log('3. ID (Ascending)');
+      console.log('4. ID (Descending)');
+      
+      rl.question('Choose sorting option: ', sortOption => {
+        const sorted = db.sortRecords(sortOption);
+        if (sorted.length === 0) {
+          console.log('No records to sort.');
+        } else {
+          console.log('\nSorted Records:');
+          sorted.forEach((r, i) => {
+            console.log(`${i + 1}. ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`);
+          });
+        }
+        menu();
+      });
+      break;
+      
+      case '7':  //Export Data
+          db.exportData();
+          menu();
+      break;
+      
+      case '8':  //View Vault Statistics
+          db.viewVaultStats();
+          menu();
+      break;
+      
+      case '0':
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;
