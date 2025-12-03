@@ -1,5 +1,15 @@
 const mongoose = require('mongoose');
-const Record = require('../models/Record');
+
+require('dotenv').config();  // Load .env file
+
+
+// Try to load Record model, but handle if mongoose fails
+let Record;
+try {
+  Record = require('../models/Record');
+} catch (error) {
+  console.log('⚠️  Could not load Record model:', error.message);
+}
 
 class MongoDB {
   constructor() {
@@ -8,71 +18,65 @@ class MongoDB {
 
   async connect() {
     try {
-      // HARDCODED CONNECTION STRING (Step 1)
-      const uri = 'mongodb://localhost:27017/nodevault';
+      // Check Node.js version
+      const nodeVersion = process.version;
+      console.log(`Node.js version: ${nodeVersion}`);
       
-      await mongoose.connect(uri, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true
-      });
+      const uri = process.env.MONGODB_URI;
+      
+      if (!uri) {
+        console.log('⚠️  MONGODB_URI not found in .env file');
+        console.log('⚠️  Using file-based storage');
+        return false;
+      }
+      
+      console.log('🔗 Attempting to connect to MongoDB Atlas...');
+      
+      // Use simpler connection options for older mongoose
+      await mongoose.connect(uri);
+      
       this.connected = true;
-      console.log('✅ Connected to MongoDB');
+      console.log('✅ Connected to MongoDB Atlas successfully!');
       return true;
     } catch (error) {
       console.error('❌ MongoDB connection error:', error.message);
-      console.log('⚠️  Using file-based storage (MongoDB not available)');
+      console.log('⚠️  Using file-based storage as fallback');
       return false;
     }
   }
 
   async migrateFromFile(fileDB) {
+    if (!this.connected || !Record) return false;
+    
     try {
       const count = await Record.countDocuments();
       
       if (count === 0) {
-        console.log('Migrating data from file to MongoDB...');
+        console.log('📦 Migrating existing data to MongoDB Atlas...');
         const data = fileDB.readDB();
         
+        let migratedCount = 0;
         for (const record of data) {
-          const newRecord = new Record({
-            id: record.id,
-            name: record.name,
-            value: record.value,
-            created: record.created ? new Date(record.created) : new Date(parseInt(record.id))
-          });
-          await newRecord.save();
+          try {
+            const newRecord = new Record({
+              id: record.id,
+              name: record.name,
+              value: record.value,
+              created: record.created ? new Date(record.created) : new Date()
+            });
+            await newRecord.save();
+            migratedCount++;
+          } catch (err) {
+            // Skip errors
+          }
         }
-        console.log(`✅ Migrated ${data.length} records to MongoDB`);
+        console.log(`✅ Successfully migrated ${migratedCount} records`);
       }
       return true;
     } catch (error) {
-      console.error('Error during data migration:', error.message);
+      console.error('❌ Migration error:', error.message);
       return false;
     }
-  }
-
-  // Add MongoDB CRUD operations
-  async addRecordMongo(recordData) {
-    const record = new Record({
-      id: recordData.id,
-      name: recordData.name,
-      value: recordData.value,
-      created: new Date(recordData.created)
-    });
-    return await record.save();
-  }
-
-  async listRecordsMongo() {
-    return await Record.find().sort({ id: 1 });
-  }
-
-  async searchRecordsMongo(keyword) {
-    return await Record.find({
-      $or: [
-        { name: { $regex: keyword, $options: 'i' } },
-        { value: { $regex: keyword, $options: 'i' } }
-      ]
-    });
   }
 }
 
