@@ -193,5 +193,5 @@ function viewVaultStats() {
   
   console.log('='.repeat(40));
 }
-//Added searchRecords, SortRecords, exportData, viewVultStats for export
-module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords, exportData, viewVultStats};
+//Added searchRecords, SortRecords, exportData, viewVaultStats for export
+module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords, exportData, viewVaultStats};

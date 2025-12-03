@@ -1,5 +1,6 @@
 const readline = require('readline');
 const db = require('./db');
+const mongodb = require('./db/mongodb');
 require('./events/logger'); // Initialize event logger
 
 const rl = readline.createInterface({
@@ -118,4 +119,22 @@ function menu() {
   });
 }
 
-menu();
+async function initializeApp() {
+  console.log('Initializing NodeVault...');
+  
+  //Connect to MongoDB with hardcoded string
+  const connected = await mongodb.connect();
+  if (connected) {
+    //Migrate data from file to MongoDB
+    const fileDB = require('./db/file');
+    await mongodb.migrateFromFile(fileDB);
+    console.log(' MongoDB setup complete');
+  } else {
+    console.log(' Using file-based storage');
+  }
+  
+  //Start the menu
+  menu();
+}
+
+initializeApp();
