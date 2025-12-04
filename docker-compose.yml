@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: nodevault-mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: nodevault
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - nodevault-network
+
+  app:
+    build: .
+    container_name: nodevault-app
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongodb
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://admin:password123@mongodb:27017/nodevault?authSource=admin
+    volumes:
+      - ./data:/usr/src/app/data
+      - ./backups:/usr/src/app/backups
+    networks:
+      - nodevault-network
+    stdin_open: true
+    tty: true
+
+volumes:
+  mongodb_data:
+
+networks:
+  nodevault-network:
+    driver: bridge
