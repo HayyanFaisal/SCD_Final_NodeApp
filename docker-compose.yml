@@ -1,42 +1,58 @@
 version: '3.8'
 
 services:
+  # Database service (required by assignment)
   mongodb:
     image: mongo:latest
     container_name: nodevault-mongodb
-    restart: always
+    restart: unless-stopped
     ports:
       - "27017:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password123
-      MONGO_INITDB_DATABASE: nodevault
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=password123
+      - MONGO_INITDB_DATABASE=nodevault
     volumes:
       - mongodb_data:/data/db
     networks:
       - nodevault-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
 
+  # Backend service
   app:
-    build: .
+    image: hayyanfaisal/nodevault-app:latest
     container_name: nodevault-app
-    restart: always
+    restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
-      - mongodb
+      mongodb:
+        condition: service_healthy
     environment:
-      NODE_ENV: production
-      MONGODB_URI: mongodb://admin:password123@mongodb:27017/nodevault?authSource=admin
+      - NODE_ENV=production
+      - MONGODB_URI=${MONGODB_URI}  # From .env file
     volumes:
-      - ./data:/usr/src/app/data
-      - ./backups:/usr/src/app/backups
+      - app_data:/app/data
+      - app_backups:/app/backups
     networks:
       - nodevault-network
-    stdin_open: true
-    tty: true
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 volumes:
   mongodb_data:
+    driver: local
+  app_data:
+    driver: local
+  app_backups:
+    driver: local
 
 networks:
   nodevault-network:
