@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  # Database service (required by assignment)
+  # MongoDB service
   mongodb:
     image: mongo:latest
     container_name: nodevault-mongodb
@@ -22,9 +22,9 @@ services:
       timeout: 10s
       retries: 5
 
-  # Backend service
+  # Backend service - BUILDS FROM DOCKERFILE
   app:
-    image: hayyanfaisal/nodevault-app:latest
+    build: .
     container_name: nodevault-app
     restart: unless-stopped
     ports:
@@ -34,10 +34,11 @@ services:
         condition: service_healthy
     environment:
       - NODE_ENV=production
-      - MONGODB_URI=${MONGODB_URI}  # From .env file
+      - MONGODB_URI=mongodb+srv://f233108:Hayyan%40123@cluster0.qo7yiir.mongodb.net/nodevault?retryWrites=true&w=majority&appName=Cluster0
     volumes:
-      - app_data:/app/data
-      - app_backups:/app/backups
+      - ./data:/app/data
+      - ./backups:/app/backups
+      - ./logs:/app/logs
     networks:
       - nodevault-network
     healthcheck:
@@ -48,10 +49,6 @@ services:
 
 volumes:
   mongodb_data:
-    driver: local
-  app_data:
-    driver: local
-  app_backups:
     driver: local
 
 networks:
